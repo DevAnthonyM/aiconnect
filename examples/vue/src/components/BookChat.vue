@@ -4,6 +4,7 @@ import { computed, ref } from 'vue';
 import { answeringState, McpToolSource } from '@tensorpass/aiconnect';
 import { useConnection } from '../aiConnect.ts';
 import { useChat } from '../useChat.ts';
+import { useStopFocus } from '../stopFocus.ts';
 
 const SYSTEM = 'You recommend books from this site\'s catalog. Always search the catalog before recommending. '
   + 'Answer in the visitor\'s language.';
@@ -16,6 +17,10 @@ const state = useConnection();
 const connection = computed(() => answeringState(state.value));
 const { answer, toolCalls, busy, error, ask, stop } = useChat(SYSTEM, tools);
 const question = ref('A calm book for tonight');
+const field = ref<HTMLInputElement | null>(null);
+const stopButton = ref<HTMLButtonElement | null>(null);
+// When Ask replaces Stop, the focus Stop held goes back to the question box.
+useStopFocus(busy, stopButton, field);
 
 // The question stays in its box, above its answer and ready to send again after a failure.
 function submit(): void {
@@ -30,8 +35,8 @@ function submit(): void {
   <form v-if="connection || busy" @submit.prevent="submit">
     <label for="question">Your question</label>
     <div class="row">
-      <input id="question" v-model="question" autocomplete="off" />
-      <button v-if="busy" type="button" @click="stop">Stop</button>
+      <input id="question" ref="field" v-model="question" autocomplete="off" />
+      <button v-if="busy" ref="stopButton" type="button" @click="stop">Stop</button>
       <button v-else type="submit" :disabled="!question.trim()">Ask</button>
     </div>
   </form>
